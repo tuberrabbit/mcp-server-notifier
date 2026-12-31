@@ -59,8 +59,8 @@ server.tool(
     message: z.string().describe("The main content of the notification message"),
     title: z.string().optional().describe("Optional title for the notification"),
     link: z.string().url().optional().describe("Optional URL to include in the notification"),
-    imageUrl: z.string().url().optional().describe("URL of an image to include (will be used as an attachment when possible)"),
-    image: z.string().optional().describe("Local file path for an image to upload to Imgur"),
+    imageUrl: z.string().url().regex(/^https?:\/\//i).optional().describe("HTTP(S) image URL passed directly to the notification provider"),
+    image: z.string().optional().describe("PNG, JPEG, GIF or WebP file (up to 10 MiB) in the configured upload directory"),
     priority: z.number().int().min(1).max(5).optional().describe("Notification priority level from 1-5 (5=highest)"),
     attachments: z.array(z.string().url()).optional().describe("List of URLs to attach to the notification"),
     actions: z.array(z.object({
@@ -83,32 +83,14 @@ server.tool(
     attachments,
     actions 
   }) => {
-    // Handle image upload to Imgur if provided and Imgur is configured
-    let finalImageUrl = imageUrl; // Use legacy imageUrl if provided
-    
-    if (imgurUploader) {
-      // If local image file path is provided, prioritize it
-      if (image) {
-        try {
-          if (fs.existsSync(image)) {
-            finalImageUrl = await imgurUploader.uploadImageFromFile(image);
-          } else {
-            console.error(`Image file not found: ${image}`);
-            finalImageUrl = undefined; // Don't use if file not found
-          }
-        } catch (error) {
-          console.error("Failed to upload image file to Imgur:", error);
-          finalImageUrl = undefined; // Don't use if upload failed
-        }
-      } 
-      // If only remote imageUrl is provided, upload that to Imgur
-      else if (imageUrl) {
-        try {
-          finalImageUrl = await imgurUploader.uploadImage(imageUrl);
-        } catch (error) {
-          console.error("Failed to upload image URL to Imgur:", error);
-          finalImageUrl = undefined; // Don't use if upload failed
-        }
+    // Remote URLs are webhook data only. Never fetch a caller-supplied URL here.
+    let finalImageUrl = imageUrl;
+    if (image && imgurUploader) {
+      try {
+        finalImageUrl = await imgurUploader.uploadImageFromFile(image);
+      } catch {
+        console.error("Local image rejected or upload failed. Sending notification without image.");
+        finalImageUrl = undefined;
       }
     }
 

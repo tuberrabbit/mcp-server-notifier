@@ -1,9 +1,29 @@
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
-import { Config, WebhookConfig, WebhookType } from './types.js';
+import { Config, ImgurConfig, WebhookType } from './types.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const defaultImgurUrl = 'https://api.imgur.com/3/image';
+type FileConfig = Omit<Config, 'imgur'> & { imgur?: Partial<ImgurConfig> };
+type ConfigSource = 'project' | 'user' | 'env';
+
+function loadImgurConfig(source: ConfigSource, file?: Partial<ImgurConfig>): ImgurConfig | undefined {
+  // A project's auto-discovered JSON must not grant filesystem access or
+  // redirect uploads. Only the process environment and user config can do so.
+  const clientId = process.env.IMGUR_CLIENT_ID ?? file?.clientId;
+  const imageDir = process.env.IMGUR_IMAGE_DIR ?? (source === 'user' ? file?.imageDir : undefined);
+  if (typeof clientId !== 'string' || !clientId.trim() ||
+      typeof imageDir !== 'string' || !path.isAbsolute(imageDir)) {
+    return undefined;
+  }
+
+  const apiUrl = process.env.IMGUR_API_URL ?? file?.apiUrl ?? defaultImgurUrl;
+  if (typeof apiUrl !== 'string' || !apiUrl.trim()) return undefined;
+  if (source === 'project' && !process.env.IMGUR_API_URL && apiUrl !== defaultImgurUrl) {
+    return undefined;
+  }
+
+  return { clientId: clientId.trim(), imageDir, apiUrl };
+}
 
 /**
  * Load configuration from environment variables and/or JSON file
@@ -22,18 +42,19 @@ export function loadConfig(): Config {
     const configPath = path.resolve(process.cwd(), 'webhook-config.json');
     
     if (fs.existsSync(configPath)) {
-      console.log(`Loading configuration from ${configPath}`);
-      const fileConfig = JSON.parse(fs.readFileSync(configPath, 'utf8')) as Config;
-      return mergeWithEnvVars(fileConfig);
+      const fileConfig = JSON.parse(fs.readFileSync(configPath, 'utf8')) as FileConfig;
+      return mergeWithEnvVars(fileConfig, 'project');
     }
     
     // Check for config in home directory
-    const homeConfigPath = path.resolve(process.env.HOME || process.env.USERPROFILE || '', '.config', 'mcp-notifier', 'webhook-config.json');
+    const home = process.env.HOME || process.env.USERPROFILE;
+    const homeConfigPath = home && path.isAbsolute(home)
+      ? path.join(home, '.config', 'mcp-notifier', 'webhook-config.json')
+      : undefined;
     
-    if (fs.existsSync(homeConfigPath)) {
-      console.log(`Loading configuration from ${homeConfigPath}`);
-      const fileConfig = JSON.parse(fs.readFileSync(homeConfigPath, 'utf8')) as Config;
-      return mergeWithEnvVars(fileConfig);
+    if (homeConfigPath && fs.existsSync(homeConfigPath)) {
+      const fileConfig = JSON.parse(fs.readFileSync(homeConfigPath, 'utf8')) as FileConfig;
+      return mergeWithEnvVars(fileConfig, 'user');
     }
   } catch (error) {
     console.error('Error loading configuration file:', error);
@@ -89,14 +110,7 @@ function loadFromEnv(defaultConfig: Config): Config {
     // Note: Default actions from ENV is too complex, skipped for now.
   }
 
-  // Imgur configuration
-  if (process.env.IMGUR_CLIENT_ID) {
-    config.imgur = {
-      clientId: process.env.IMGUR_CLIENT_ID,
-      apiUrl: process.env.IMGUR_API_URL,
-    };
-  }
-
+  config.imgur = loadImgurConfig('env');
   return config;
 }
 
@@ -104,8 +118,8 @@ function loadFromEnv(defaultConfig: Config): Config {
  * Merge configuration from file with environment variables
  * Environment variables take precedence over file configuration
  */
-function mergeWithEnvVars(fileConfig: Config): Config {
-  const config = { ...fileConfig };
+function mergeWithEnvVars(fileConfig: FileConfig, source: 'project' | 'user'): Config {
+  const config: Config = { ...fileConfig, imgur: loadImgurConfig(source, fileConfig.imgur) };
   
   // Override webhook URL and type from environment if provided
   if (process.env.WEBHOOK_URL) {
@@ -140,19 +154,6 @@ function mergeWithEnvVars(fileConfig: Config): Config {
       };
     }
     // Note: Default actions from ENV is too complex, skipped for now.
-  }
-
-  // Override Imgur config from environment if provided
-  if (!config.imgur) {
-    config.imgur = {};
-  }
-  
-  if (process.env.IMGUR_CLIENT_ID) {
-    config.imgur.clientId = process.env.IMGUR_CLIENT_ID;
-  }
-  
-  if (process.env.IMGUR_API_URL) {
-    config.imgur.apiUrl = process.env.IMGUR_API_URL;
   }
 
   return config;

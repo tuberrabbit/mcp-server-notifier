@@ -42,7 +42,7 @@ await run("notify", {
 
 ### With Remote Images
 
-If you've configured Imgur support:
+Use `imageUrl` for an HTTP or HTTPS image link. The notifier forwards the link to the webhook without downloading or re-uploading the image. The notification provider decides whether to fetch it. No Imgur configuration is needed.
 
 ```
 Please notify me when the chart is generated and include it in the notification.
@@ -54,13 +54,13 @@ The AI agent can then call:
 await run("notify", { 
   title: "Chart Generated", 
   message: "Here's the performance chart you requested.", 
-  imageUrl: "https://url-to-generated-image.png"
+  imageUrl: "https://example.com/chart.png"
 });
 ```
 
 ### With Local Image Files
 
-You can now directly upload local image files:
+First [enable local uploads](./CONFIGURATION.md#local-image-uploads) and save the screenshot in the configured directory.
 
 ```
 Please notify me with a screenshot of the current view.
@@ -72,11 +72,11 @@ The AI agent can then call:
 await run("notify", { 
   title: "Current View", 
   message: "Here's a screenshot of the current application state.", 
-  image: "/path/to/screenshot.png"
+  image: "screenshot.png"
 });
 ```
 
-The image file will be automatically read, uploaded to Imgur, and included in the notification.
+The notifier resolves relative paths from the upload directory. Absolute paths must also point inside that directory. A successful upload supplies the image link for the notification. If uploads are disabled, the file is rejected, or the upload fails, the notifier still sends the text.
 
 ### Advanced Ntfy Features
 
@@ -121,19 +121,3 @@ For consistent usage, you can configure this as a rule in Cursor:
 ```
 When task is complete, notify me using the MCP Server Notifier with a summary of what was done.
 ```
-
-## Imgur Image Support
-
-The `notify` tool supports two ways to include images:
-
-1. `imageUrl`: For images already available via a URL
-2. `image`: For local image files on your system
-
-When providing either option, the image will be:
-1. Uploaded to Imgur (if configured)
-2. The Imgur URL will be included in the webhook notification
-
-This is useful for:
-- Sharing generated charts/diagrams
-- Sharing screenshots
-- Ensuring images remain accessible after temporary files are cleaned up

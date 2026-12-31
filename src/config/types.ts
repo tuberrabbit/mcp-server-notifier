@@ -33,8 +33,9 @@ export interface WebhookConfig {
 
 // Configuration for image upload
 export interface ImgurConfig {
-  clientId?: string;  // Anonymous uploads use no clientId
-  apiUrl?: string;    // Override API URL if needed
+  clientId: string;
+  imageDir: string;
+  apiUrl: string;
 }
 
 // Main configuration interface

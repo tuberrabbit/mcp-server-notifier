@@ -14,7 +14,7 @@ Currently maintained by [zudsniper](https://github.com/zudsniper).
 
 - **Webhook Notifications**: Receive alerts when your AI agents complete tasks
 - **Multiple Webhook Providers**: Support for Discord, Slack, Microsoft Teams, Feishu, Ntfy, and custom webhooks
-- **Image Support**: Include images in notifications via Imgur
+- **Image Support**: Send remote image links or upload local images from a dedicated directory to Imgur
 - **Multi-Project Support**: Efficiently manage notifications across different projects
 - **Easy Integration**: Simple setup with AI tools like Cursor
 - **Customizable Messages**: Send personalized notifications with title, body, and links
@@ -110,14 +110,11 @@ For more advanced configuration, you can create a `webhook-config.json` file:
     "type": "discord",
     "url": "https://discord.com/api/webhooks/your-webhook-url",
     "name": "My Notifier"
-  },
-  "imgur": {
-    "clientId": "your-imgur-client-id"
   }
 }
 ```
 
-See the [Configuration Guide](./docs/CONFIGURATION.md) for full details and examples.
+**Upgrading to 2.3.1** — Remote image links go directly to the webhook. To keep uploading local images, set `IMGUR_IMAGE_DIR` to the absolute path of a dedicated, trusted directory and supply your Imgur client ID. See [Local image uploads](./docs/CONFIGURATION.md#local-image-uploads) for environment and user configuration options.
 
 ## Usage
 
@@ -134,8 +131,8 @@ For detailed usage instructions, see the [Usage Guide](./docs/USAGE.md).
      - `message` - Text content of the notification
      - `title` (optional) - Title for the notification
      - `link` (optional) - URL to include in the notification (used as click action for ntfy)
-     - `imageUrl` (optional) - URL of an image to include (legacy, use `image` or `attachments`)
-     - `image` (optional) - Local file path of an image to upload to Imgur
+     - `imageUrl` (optional) - HTTP or HTTPS image link forwarded to the notification provider
+     - `image` (optional) - Path to an image inside the configured upload directory
      - `priority` (optional, ntfy only) - Notification priority (1-5)
      - `attachments` (optional, ntfy only) - Array of URLs to attach
      - `template` (optional, ntfy only) - Predefined template to use: status, question, progress, problem
@@ -240,6 +237,8 @@ npm run build
 ```
 
 ### Testing Your Changes
+
+Run `npm test` for offline regression tests. The tests simulate webhook and Imgur requests.
 
 1. Run the MCP server in development mode:
 ```bash

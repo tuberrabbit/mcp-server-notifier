@@ -16,9 +16,11 @@ Basic configuration:
 env WEBHOOK_URL="https://your-webhook-url" WEBHOOK_TYPE="discord" npx -y mcp-server-notifier
 ```
 
-With Imgur support:
+To enable local uploads from a source checkout, run `npm run build`, create `$HOME/notify-images`, then start the notifier.
 ```bash
-env WEBHOOK_URL="https://your-webhook-url" WEBHOOK_TYPE="discord" IMGUR_CLIENT_ID="your-client-id" npx -y mcp-server-notifier
+env WEBHOOK_URL="https://your-webhook-url" WEBHOOK_TYPE="discord" \
+  IMGUR_CLIENT_ID="your-client-id" IMGUR_IMAGE_DIR="$HOME/notify-images" \
+  node build/index.js
 ```
 
 All supported environment variables:
@@ -27,12 +29,15 @@ All supported environment variables:
 |----------|-------------|----------|
 | `WEBHOOK_URL` | The URL of your webhook | Yes |
 | `WEBHOOK_TYPE` | Type of webhook (`discord`, `slack`, `teams`, `feishu`, `ntfy`, `generic`, `custom`) | No (defaults to `generic`) |
-| `IMGUR_CLIENT_ID` | Imgur API client ID for image uploads | No |
-| `IMGUR_API_URL` | Custom Imgur API URL (if needed) | No |
+| `IMGUR_CLIENT_ID` | Imgur API client ID | For local uploads |
+| `IMGUR_IMAGE_DIR` | Absolute path to a dedicated image directory | For local uploads |
+| `IMGUR_API_URL` | Trusted custom upload endpoint (redirects are rejected) | No |
 
 ### JSON Configuration
 
-You can create a `webhook-config.json` file in your current directory or in `~/.config/mcp-notifier/webhook-config.json`:
+The notifier loads `webhook-config.json` from the working directory first. If absent, it looks for `~/.config/mcp-notifier/webhook-config.json`. Environment variables override the selected file.
+
+This example enables local uploads in **`~/.config/mcp-notifier/webhook-config.json`**. Replace the path with your own absolute directory path.
 
 ```json
 {
@@ -42,10 +47,20 @@ You can create a `webhook-config.json` file in your current directory or in `~/.
     "name": "My Notifier"
   },
   "imgur": {
-    "clientId": "your-imgur-client-id"
+    "clientId": "your-imgur-client-id",
+    "imageDir": "/home/alex/notify-images"
   }
 }
 ```
+
+### Local image uploads
+
+As of 2.3.1, local uploads require both an Imgur client ID and an explicit image directory. Remote `imageUrl` links go straight to the webhook without an upload.
+
+- **Working directory config** — You can set `imgur.clientId` here. Set the directory through `IMGUR_IMAGE_DIR`. Move any custom `imgur.apiUrl` to `IMGUR_API_URL` to keep uploads enabled. A project file cannot grant access to a directory or choose an upload endpoint.
+- **User config** — When the home directory file is loaded, you can set `imgur.clientId`, `imgur.imageDir` and optional `imgur.apiUrl` there. The two files are never merged.
+
+Create a dedicated directory that only trusted users can write to. Keep only images you intend to share there. The notifier accepts regular PNG, JPEG, GIF and WebP files up to 10 MiB with matching extensions and file signatures. The image path must stay within the directory and cannot use symbolic links or hard links.
 
 ### Ntfy Advanced Configuration
 

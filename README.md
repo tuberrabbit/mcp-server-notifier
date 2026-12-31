@@ -4,11 +4,12 @@ A lightweight notification service that integrates with MCP (Model Context Proto
 
 [简体中文文档](./docs/README_zh.md)
 
-![MCP Server Notifier](./docs/images/banner.png)
-
 ## Authors
-Originally created by [tuberrabbit@gmail.com](mailto:tuberrabbit@gmail.com).  
-Currently maintained by [zudsniper](https://github.com/zudsniper).
+Created by [tuberrabbit](https://github.com/tuberrabbit) with contributions from [zudsniper](https://github.com/zudsniper).
+
+## Upgrading from 1.0.5
+
+Keep the launch command `npx -y mcp-server-notifier`. For Feishu, rename `FEISHU_WEBHOOK_URL` to `WEBHOOK_URL` and set `WEBHOOK_TYPE=feishu`. Replace `notify-feishu` with `notify` in your client rules. The `message` argument stays the same. Restart the MCP server to load the new settings.
 
 ## Features
 
@@ -39,7 +40,7 @@ docker run -e WEBHOOK_URL=https://your-webhook-url -e WEBHOOK_TYPE=discord zudsn
 ### Option 3: From Source
 
 ```bash
-git clone https://github.com/zudsniper/mcp-server-notifier.git
+git clone https://github.com/tuberrabbit/mcp-server-notifier.git
 cd mcp-server-notifier
 npm install
 npm run build
@@ -222,7 +223,7 @@ Example webhook configurations are available in the [examples](./examples) direc
 
 1. Clone the repository:
 ```bash
-git clone https://github.com/zudsniper/mcp-server-notifier.git
+git clone https://github.com/tuberrabbit/mcp-server-notifier.git
 cd mcp-server-notifier
 ```
 

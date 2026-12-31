@@ -7,7 +7,6 @@ on:
 
 env:
   DOCKER_IMAGE: zudsniper/mcp-notifications
-  NPM_PACKAGE: mcp-notifications
 
 jobs:
   version-check:
@@ -25,8 +24,9 @@ jobs:
       - name: Check if version exists on npm
         id: version-check
         run: |
-          response=$(curl -s https://registry.npmjs.org/mcp-notifications || echo '{"versions":{}}')
-          exists=$(echo $response | jq -r --arg v "${{ steps.extract-version.outputs.version }}" 'has("versions") and .versions | has($v)' 2>/dev/null || echo 'false')
+          package=$(jq -r '.name' package.json)
+          response=$(curl -fsS "https://registry.npmjs.org/$package")
+          exists=$(jq -r --arg v "${{ steps.extract-version.outputs.version }}" '.versions | has($v)' <<< "$response")
           
           if [ "$exists" = "true" ]; then
             echo "exists=true" >> $GITHUB_OUTPUT

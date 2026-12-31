@@ -2,6 +2,10 @@
 
 轻量 Node.js 服务器，向webhook发送通知。适合开发者用 AI 代理（如 Cursor）开发多项目，任务完成后自动通知，提升效率。支持 webhook 通知、任务提醒、多项目开发、AI 集成，易安装配置，优化开发者工具与自动化工作流。
 
+## 从 1.0.5 升级
+
+启动命令仍为 `npx -y mcp-server-notifier`。飞书用户请将 `FEISHU_WEBHOOK_URL` 改名为 `WEBHOOK_URL`，增加 `WEBHOOK_TYPE=feishu`，并将客户端规则中的 `notify-feishu` 改成 `notify`。`message` 参数保持不变。更新后重启 MCP 服务。
+
 ## 安装
 
 设置 BrowserTools MCP 工具:

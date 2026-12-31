@@ -1,8 +1,14 @@
 {
-  "name": "mcp-notifications",
+  "name": "mcp-server-notifier",
   "bin": {
-    "mcp-notifications": "./build/index.js"
+    "mcp-server-notifier": "build/index.js"
   },
+  "files": [
+    "build",
+    "docs",
+    "examples",
+    "ROADMAP.md"
+  ],
   "version": "2.3.1",
   "description": "Lightweight Node.js server for sending webhook notifications. Supports Discord, Slack, Teams, Feishu, and custom webhooks. Ideal for AI-assisted developers working across multiple projects.",
   "main": "build/index.js",
@@ -19,7 +25,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/zudsniper/mcp-server-notifier.git"
+    "url": "git+https://github.com/tuberrabbit/mcp-server-notifier.git"
   },
   "keywords": [
     "mcp",
